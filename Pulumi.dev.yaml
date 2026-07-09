@@ -1,0 +1,11 @@
+config:
+  kubernetes-ts-guestbook-monitoring:namespace: guestbook
+  kubernetes-ts-guestbook-monitoring:monitoringNamespace: monitoring
+  kubernetes-ts-guestbook-monitoring:grafanaServiceType: LoadBalancer
+  kubernetes-ts-guestbook-monitoring:redisReplicaCount: "2"
+  kubernetes-ts-guestbook-monitoring:frontendReplicaCount: "3"
+  kubernetes-ts-guestbook-monitoring:frontendImage: gcr.io/google-samples/gb-frontend:v4
+  kubernetes-ts-guestbook-monitoring:enableDashboard: "true"
+  # Set the admin password as a secret:
+  # pulumi config set --secret grafanaAdminPassword <your-password>
+  kubernetes-ts-guestbook-monitoring:grafanaAdminPassword: Admin@1234
