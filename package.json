@@ -2,8 +2,12 @@
   "name": "kubernetes-ts-guestbook-monitoring",
   "version": "1.0.0",
   "description": "Guestbook Kubernetes app with Prometheus and Grafana monitoring via Pulumi",
+  "engines": {
+    "node": ">=18.0.0"
+  },
   "scripts": {
-    "build": "tsc"
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@pulumi/pulumi": "^3.0.0",

@@ -231,3 +231,91 @@ pulumi destroy
 ```
 
 This removes all Kubernetes resources created by this stack, including both namespaces.
+
+---
+
+## Troubleshooting
+
+### Grafana URL shows "Pending"
+
+LoadBalancer IP assignment takes 30–120 seconds on cloud clusters. Re-run:
+
+```bash
+pulumi stack output grafanaUrl
+# or watch directly:
+kubectl get svc kube-prometheus-stack-grafana -n monitoring -w
+```
+
+On local clusters (kind, Docker Desktop, minikube) LoadBalancer IPs may never assign. Use NodePort instead:
+
+```bash
+pulumi config set grafanaServiceType NodePort
+pulumi up
+kubectl get svc kube-prometheus-stack-grafana -n monitoring
+# Access via http://<node-ip>:<nodePort>
+```
+
+### Prometheus targets show frontend as DOWN
+
+1. Verify the apache-exporter sidecar is running:
+   ```bash
+   kubectl get pods -n guestbook
+   # Should show 2/2 READY for frontend pods (php-redis + apache-exporter)
+   ```
+
+2. Check the exporter can scrape Apache mod_status:
+   ```bash
+   POD=$(kubectl get pods -n guestbook -l app=guestbook -o jsonpath='{.items[0].metadata.name}')
+   kubectl exec -n guestbook $POD -c apache-exporter -- wget -qO- http://localhost:9117/metrics | head -20
+   ```
+
+3. If mod_status returns 404, the `gb-frontend:v4` image may not have `mod_status` enabled. Metrics from `kube-state-metrics` and `node-exporter` will still work — only Apache-specific metrics will be missing.
+
+### ServiceMonitor not picked up by Prometheus
+
+The most common reason: the `release: kube-prometheus-stack` label is missing or wrong on the ServiceMonitor.
+
+```bash
+kubectl get servicemonitor guestbook-frontend -n monitoring -o jsonpath='{.metadata.labels}'
+# Must include: {"release":"kube-prometheus-stack"}
+
+# Verify Prometheus can see it:
+kubectl port-forward svc/kube-prometheus-stack-prometheus 9090:9090 -n monitoring
+# Open http://localhost:9090/config and search for "guestbook"
+```
+
+### Pods stuck in Pending state
+
+Usually a resource constraint on the cluster:
+
+```bash
+kubectl describe pod -n monitoring -l app.kubernetes.io/name=prometheus
+# Look for "Insufficient memory" or "Insufficient cpu" in Events
+```
+
+If on a small cluster (< 4 CPU / 8 GB), reduce Prometheus memory:
+
+```bash
+# Edit src/monitoring.ts — reduce prometheus.prometheusSpec.resources limits
+# then:
+pulumi up
+```
+
+### Grafana dashboard not appearing
+
+The Grafana sidecar takes ~60 seconds to detect and import new ConfigMaps.
+
+```bash
+# Check sidecar logs
+kubectl logs -n monitoring -l app.kubernetes.io/name=grafana -c grafana-sc-dashboard
+# Should show: "Found a new configmap..."
+```
+
+---
+
+## Security Notes
+
+- **Grafana admin password**: stored encrypted in Pulumi state (AES-256). Never written to disk in plaintext. View with `pulumi stack output grafanaAdminPassword --show-secrets`.
+- **Container security**: all containers run with `allowPrivilegeEscalation: false` and `capabilities.drop: ALL`. The apache-exporter sidecar additionally runs with `readOnlyRootFilesystem: true` and as a non-root user (uid 1001).
+- **Seccomp**: all pods use the `RuntimeDefault` seccomp profile, which blocks ~300 dangerous syscalls.
+- **Analytics**: Grafana analytics and update checks are disabled — Grafana does not phone home.
