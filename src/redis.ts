@@ -25,6 +25,17 @@ export function deployRedis(appNamespace: k8s.core.v1.Namespace) {
                                 ports: [{ containerPort: 6379 }],
                                 resources: {
                                     requests: { cpu: "100m", memory: "100Mi" },
+                                    limits: { cpu: "250m", memory: "256Mi" },
+                                },
+                                readinessProbe: {
+                                    exec: { command: ["redis-cli", "ping"] },
+                                    initialDelaySeconds: 5,
+                                    periodSeconds: 10,
+                                },
+                                livenessProbe: {
+                                    exec: { command: ["redis-cli", "ping"] },
+                                    initialDelaySeconds: 15,
+                                    periodSeconds: 20,
                                 },
                             },
                         ],
@@ -68,6 +79,17 @@ export function deployRedis(appNamespace: k8s.core.v1.Namespace) {
                                 env: [{ name: "GET_HOSTS_FROM", value: "dns" }],
                                 resources: {
                                     requests: { cpu: "100m", memory: "100Mi" },
+                                    limits: { cpu: "250m", memory: "256Mi" },
+                                },
+                                readinessProbe: {
+                                    exec: { command: ["redis-cli", "ping"] },
+                                    initialDelaySeconds: 5,
+                                    periodSeconds: 10,
+                                },
+                                livenessProbe: {
+                                    exec: { command: ["redis-cli", "ping"] },
+                                    initialDelaySeconds: 15,
+                                    periodSeconds: 20,
                                 },
                             },
                         ],

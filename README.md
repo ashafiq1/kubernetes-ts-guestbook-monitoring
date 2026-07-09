@@ -61,13 +61,15 @@ npm run build
 pulumi stack init dev
 ```
 
-### 4. Set the Grafana admin password (as a secret)
+### 4. Set the Grafana admin password (required)
+
+> **This step is mandatory.** The password is not stored in the repository. Deployment will fail without it.
 
 ```bash
 pulumi config set --secret grafanaAdminPassword "YourSecurePassword123!"
 ```
 
-> The `Pulumi.dev.yaml` file includes a placeholder password. Override it with the command above before deploying.
+The password is stored encrypted in Pulumi state and never written to disk in plaintext.
 
 ### 5. (Optional) Adjust configuration
 

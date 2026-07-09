@@ -25,6 +25,10 @@ export function deployFrontend(
             spec: {
                 replicas: config.frontendReplicaCount,
                 selector: { matchLabels: appLabels },
+                strategy: {
+                    type: "RollingUpdate",
+                    rollingUpdate: { maxSurge: 1, maxUnavailable: 0 },
+                },
                 template: {
                     metadata: {
                         labels: appLabels,
@@ -44,6 +48,18 @@ export function deployFrontend(
                                 resources: {
                                     requests: { cpu: "100m", memory: "100Mi" },
                                     limits: { cpu: "500m", memory: "256Mi" },
+                                },
+                                readinessProbe: {
+                                    httpGet: { path: "/", port: config.frontendPort },
+                                    initialDelaySeconds: 5,
+                                    periodSeconds: 10,
+                                    failureThreshold: 3,
+                                },
+                                livenessProbe: {
+                                    httpGet: { path: "/", port: config.frontendPort },
+                                    initialDelaySeconds: 15,
+                                    periodSeconds: 20,
+                                    failureThreshold: 3,
                                 },
                             },
                             {
